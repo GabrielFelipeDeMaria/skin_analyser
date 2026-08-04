@@ -1,0 +1,26 @@
+# Build artifact — regenerado a cada mudança, não precisa ficar versionado
+skin-scout.zip
+*.zip
+
+# Segredos / configs locais (a API key do CSFloat fica em chrome.storage,
+# não em arquivo, mas isso cobre qualquer .env que venha a ser criado)
+.env
+.env.*
+*.local
+
+# SO
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/
+.idea/
+*.swp
+
+# Logs
+*.log
+npm-debug.log*
+
+# Node (caso algum dia entre alguma ferramenta de build/lint)
+node_modules/

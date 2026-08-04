@@ -1,7 +1,8 @@
 async function load() {
-  const { csfloatApiKey, skinScoutCriteria } = await chrome.storage.local.get([
+  const { csfloatApiKey, skinScoutCriteria, skinScoutFx } = await chrome.storage.local.get([
     "csfloatApiKey",
     "skinScoutCriteria",
+    "skinScoutFx",
   ]);
 
   if (csfloatApiKey) document.getElementById("apiKey").value = csfloatApiKey;
@@ -9,9 +10,10 @@ async function load() {
   const c = skinScoutCriteria || {};
   document.getElementById("minDiscountGood").value = c.minDiscountGoodPct ?? 15;
   document.getElementById("minDiscountNeutral").value = c.minDiscountNeutralPct ?? 5;
-  document.getElementById("minLiquidityGood").value = c.minLiquidityGood ?? 5;
-  document.getElementById("minLiquidityNeutral").value = c.minLiquidityNeutral ?? 2;
-  document.getElementById("maxTradeLock").value = c.maxTradeLockDaysGood ?? 7;
+
+  const fx = skinScoutFx || {};
+  document.getElementById("coinToBrl").value = fx.coinToBrl ?? "";
+  document.getElementById("csfloatCurrency").value = fx.csfloatCurrency ?? "BRL";
 }
 
 async function save() {
@@ -19,12 +21,17 @@ async function save() {
   const criteria = {
     minDiscountGoodPct: parseFloat(document.getElementById("minDiscountGood").value),
     minDiscountNeutralPct: parseFloat(document.getElementById("minDiscountNeutral").value),
-    minLiquidityGood: parseFloat(document.getElementById("minLiquidityGood").value),
-    minLiquidityNeutral: parseFloat(document.getElementById("minLiquidityNeutral").value),
-    maxTradeLockDaysGood: parseFloat(document.getElementById("maxTradeLock").value),
+  };
+  const fx = {
+    coinToBrl: parseFloat(document.getElementById("coinToBrl").value) || 1,
+    csfloatCurrency: document.getElementById("csfloatCurrency").value,
   };
 
-  await chrome.storage.local.set({ csfloatApiKey: apiKey, skinScoutCriteria: criteria });
+  await chrome.storage.local.set({
+    csfloatApiKey: apiKey,
+    skinScoutCriteria: criteria,
+    skinScoutFx: fx,
+  });
 
   const status = document.getElementById("status");
   status.textContent = "Salvo ✓";

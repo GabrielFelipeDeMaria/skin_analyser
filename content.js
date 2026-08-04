@@ -29,6 +29,22 @@ function isAuctionItem(itemEl) {
   return itemEl.innerHTML.includes(SKIN_SCOUT_CONFIG.auctionMarker);
 }
 
+// Coins da CSGOEmpire não têm câmbio fixo (varia conforme o preço pago),
+// então convertemos pro valor em R$ configurado no popup. O preço do
+// CSFloat é assumido já em BRL — configure a moeda da sua conta CSFloat
+// pra BRL em csfloat.com para a comparação fazer sentido (ver aviso abaixo
+// se estiver configurado diferente).
+let warnedNonBrlCsfloat = false;
+
+async function getFxSettings() {
+  const { skinScoutFx } = await chrome.storage.local.get("skinScoutFx");
+  return {
+    coinToBrl: 1,
+    csfloatCurrency: "BRL",
+    ...(skinScoutFx || {}),
+  };
+}
+
 // Extrai o float (~0.018) que fica no mesmo bloco flex da qualidade,
 // como terceiro <p> (qualidade | float)
 function extractFloat(itemEl) {
@@ -45,10 +61,9 @@ function extractFloat(itemEl) {
   return null;
 }
 
-function buildMarketHashName(itemEl) {
+function buildMarketHashName(itemEl, quality) {
   const type = text(itemEl.querySelector(SKIN_SCOUT_CONFIG.fields.type));
   const name = text(itemEl.querySelector(SKIN_SCOUT_CONFIG.fields.name));
-  const quality = text(itemEl.querySelector(SKIN_SCOUT_CONFIG.fields.quality));
   if (!type || !name) return null;
   // Aproximação do market_hash_name da Steam: "Tipo | Nome (Qualidade)"
   return quality ? `${type} | ${name} (${quality})` : `${type} | ${name}`;
@@ -66,8 +81,10 @@ function makeBadge(result) {
   };
 
   let detail;
-  if (result.estimatedProfit != null) {
-    detail = `Lucro est.: ${result.estimatedProfit.toFixed(2)} (${result.discountPct.toFixed(1)}% abaixo do mercado)`;
+  if (result.overrideReason) {
+    detail = result.overrideReason;
+  } else if (result.estimatedProfit != null) {
+    detail = `Lucro est.: R$ ${result.estimatedProfit.toFixed(2)} (${result.discountPct.toFixed(1)}% abaixo do mercado)`;
   } else if (result.siteDiscountPct != null) {
     detail = `Desconto do site: ${result.siteDiscountPct}% (sem dado de liquidez/float)`;
   } else {
@@ -97,7 +114,8 @@ async function processItem(itemEl) {
   const auctionPrice = parsePrice(priceText);
   const siteDiscountPct = parseDiscountPct(discountText);
   const floatValue = extractFloat(itemEl);
-  const marketHashName = buildMarketHashName(itemEl);
+  const qualityText = text(itemEl.querySelector(SKIN_SCOUT_CONFIG.fields.quality));
+  const marketHashName = buildMarketHashName(itemEl, qualityText);
 
   if (auctionPrice == null || !marketHashName) {
     itemEl.dataset.skinScoutProcessed = "skip-no-data";
@@ -106,6 +124,18 @@ async function processItem(itemEl) {
 
   let result;
   try {
+    const fx = await getFxSettings();
+    const auctionPriceBRL = auctionPrice * fx.coinToBrl;
+
+    if (fx.csfloatCurrency !== "BRL" && !warnedNonBrlCsfloat) {
+      warnedNonBrlCsfloat = true;
+      console.warn(
+        `[Skin Scout] Sua conta CSFloat está configurada em ${fx.csfloatCurrency}, não BRL. ` +
+          "O preço de mercado NÃO está sendo convertido — desconto/lucro estimado vai ficar " +
+          "incorreto. Mude a moeda da conta em csfloat.com para BRL."
+      );
+    }
+
     const cacheKey = `${marketHashName}|${floatValue}`;
     let marketData = cache.get(cacheKey);
     if (!marketData) {
@@ -114,19 +144,51 @@ async function processItem(itemEl) {
         floatValue,
       });
       cache.set(cacheKey, marketData);
+      console.debug(
+        `[Skin Scout] ${marketHashName} | float=${floatValue} | ` +
+          `comparáveis=${marketData.comparableCount}/${marketData.rawListingsCount} | ` +
+          `marketPrice=R$ ${marketData.marketPrice}`
+      );
     }
 
+    const marketPriceBRL = marketData.marketPrice;
+
     result = await window.SkinScoutScoring.classify({
-      auctionPrice,
-      marketPrice: marketData.marketPrice,
-      liquidityCount: marketData.liquidityCount,
-      tradeLockDays: null, // não disponível no DOM, ver config.js
+      auctionPrice: auctionPriceBRL,
+      marketPrice: marketPriceBRL,
     });
+
+    // Override: se existe uma listagem ativa da mesma wear com float MELHOR
+    // (menor) sendo vendida pelo mesmo preço do leilão ou menos, o leilão
+    // nunca é um bom negócio — não importa o desconto calculado contra
+    // itens de condição igual/pior.
+    if (
+      marketData.cheapestBetterFloatPrice != null &&
+      marketData.cheapestBetterFloatPrice <= auctionPriceBRL
+    ) {
+      result = {
+        ...result,
+        label: "ruim",
+        overrideReason: `Existe item de float melhor por R$ ${marketData.cheapestBetterFloatPrice.toFixed(2)} (mesmo preço ou menos que o leilão)`,
+      };
+    }
   } catch (err) {
     console.warn("[Skin Scout] CSFloat indisponível, usando só desconto do site:", err.message);
-    // Fallback: usa o desconto que a própria CSGOEmpire já mostra
+    // Fallback: usa o desconto que a própria CSGOEmpire já mostra, mas
+    // respeitando os mesmos limiares salvos no popup (antes era 15/5 fixo,
+    // ignorando o que o usuário configurasse).
+    const criteria = await window.SkinScoutScoring.getCriteria();
+    let label = "sem-dados";
+    if (siteDiscountPct != null) {
+      label =
+        siteDiscountPct >= criteria.minDiscountGoodPct
+          ? "bom"
+          : siteDiscountPct >= criteria.minDiscountNeutralPct
+          ? "neutro"
+          : "ruim";
+    }
     result = {
-      label: siteDiscountPct >= 15 ? "bom" : siteDiscountPct >= 5 ? "neutro" : "ruim",
+      label,
       siteDiscountPct,
       estimatedProfit: null,
       discountPct: null,

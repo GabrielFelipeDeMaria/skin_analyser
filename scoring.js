@@ -10,11 +10,6 @@ const SkinScoutScoring = {
     minDiscountGoodPct: 15,
     // Desconto mínimo (%) para ser "neutro" (abaixo disso = ruim)
     minDiscountNeutralPct: 5,
-    // Liquidez mínima (nº de listagens/vendas próximas) para "bom"
-    minLiquidityGood: 5,
-    minLiquidityNeutral: 2,
-    // Trade lock máximo (dias) aceitável sem penalizar o score
-    maxTradeLockDaysGood: 7,
   },
 
   async getCriteria() {
@@ -22,9 +17,9 @@ const SkinScoutScoring = {
     return { ...this.defaultCriteria, ...(skinScoutCriteria || {}) };
   },
 
-  // Recebe preço do leilão, dados de mercado (CSFloat) e trade lock;
+  // Recebe preço do leilão e dados de mercado (CSFloat);
   // devolve { label: 'bom'|'neutro'|'ruim', discountPct, estimatedProfit }
-  async classify({ auctionPrice, marketPrice, liquidityCount, tradeLockDays }) {
+  async classify({ auctionPrice, marketPrice }) {
     const c = await this.getCriteria();
 
     if (marketPrice == null || marketPrice <= 0) {
@@ -34,20 +29,14 @@ const SkinScoutScoring = {
     const discountPct = ((marketPrice - auctionPrice) / marketPrice) * 100;
     const estimatedProfit = marketPrice - auctionPrice;
 
-    const liquidity = liquidityCount ?? 0;
-    const lockOk = tradeLockDays == null || tradeLockDays <= c.maxTradeLockDaysGood;
-
     let label = "ruim";
-    if (discountPct >= c.minDiscountGoodPct && liquidity >= c.minLiquidityGood && lockOk) {
+    if (discountPct >= c.minDiscountGoodPct) {
       label = "bom";
-    } else if (
-      discountPct >= c.minDiscountNeutralPct &&
-      liquidity >= c.minLiquidityNeutral
-    ) {
+    } else if (discountPct >= c.minDiscountNeutralPct) {
       label = "neutro";
     }
 
-    return { label, discountPct, estimatedProfit, liquidity };
+    return { label, discountPct, estimatedProfit };
   },
 };
 

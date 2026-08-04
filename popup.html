@@ -4,15 +4,19 @@
   <meta charset="UTF-8" />
   <title>Skin Scout</title>
   <style>
+    /* Tema escuro + paleta da CSGOEmpire: fundo quase preto, cards
+       cinza-escuro, dourado de destaque (#e9b10e). */
     body {
-      font-family: system-ui, sans-serif;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       width: 300px;
       padding: 14px;
-      color: #1e293b;
+      background: #101014;
+      color: #f5f6f8;
     }
     h1 {
       font-size: 15px;
       margin: 0 0 10px;
+      color: #f5f6f8;
     }
     label {
       display: block;
@@ -20,54 +24,90 @@
       margin-top: 10px;
       margin-bottom: 3px;
       font-weight: 600;
+      color: #9a9ba8;
     }
-    input {
+    input,
+    select {
       width: 100%;
       box-sizing: border-box;
-      padding: 6px 8px;
-      border: 1px solid #cbd5e1;
-      border-radius: 5px;
+      padding: 8px 10px;
+      border: 1px solid #2a2b35;
+      border-radius: 6px;
       font-size: 12px;
+      background: #1b1c23;
+      color: #f5f6f8;
+    }
+    input::placeholder {
+      color: #6b6c78;
+    }
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: #e9b10e;
     }
     button {
       margin-top: 14px;
       width: 100%;
-      padding: 8px;
-      background: #2563eb;
-      color: white;
+      padding: 9px;
+      background: #e9b10e;
+      color: #101014;
       border: none;
       border-radius: 6px;
       font-size: 13px;
+      font-weight: 700;
       cursor: pointer;
+    }
+    button:hover {
+      background: #ffc40d;
     }
     #status {
       margin-top: 8px;
       font-size: 11px;
-      color: #16a34a;
+      color: #4ade80;
       min-height: 14px;
+    }
+    .hint {
+      font-size: 10px;
+      color: #6b6c78;
+      margin-top: 2px;
+    }
+    hr {
+      margin: 14px 0;
+      border: none;
+      border-top: 1px solid #2a2b35;
     }
   </style>
 </head>
 <body>
-  <h1>⚙️ Skin Scout — Configurações</h1>
+  <h1>Skin Analyser by Black & Deps</h1>
 
   <label for="apiKey">CSFloat API Key</label>
   <input id="apiKey" type="text" placeholder="Cole sua chave aqui" />
+
+  <hr />
+
+  <label for="coinToBrl">Valor de 1 Coin da CSGOEmpire em R$</label>
+  <input id="coinToBrl" type="number" step="0.01" placeholder="ex: 3.15" />
+  <p class="hint">Muda com o tempo (varia entre ~3,10 e ~3,15 etc.) — atualize
+    aqui sempre que comprar coins a um preço diferente.</p>
+
+  <label for="csfloatCurrency">Moeda configurada na sua conta CSFloat</label>
+  <select id="csfloatCurrency">
+    <option value="BRL">BRL (Real)</option>
+    <option value="USD">USD (Dólar)</option>
+    <option value="EUR">EUR (Euro)</option>
+    <option value="GBP">GBP (Libra)</option>
+  </select>
+  <p class="hint">Se não for BRL, mude em csfloat.com → configurações de
+    conta, senão o preço de mercado não é comparável em R$.</p>
+
+  <hr />
 
   <label for="minDiscountGood">Desconto mín. para "BOM" (%)</label>
   <input id="minDiscountGood" type="number" value="15" />
 
   <label for="minDiscountNeutral">Desconto mín. para "NEUTRO" (%)</label>
   <input id="minDiscountNeutral" type="number" value="5" />
-
-  <label for="minLiquidityGood">Liquidez mín. para "BOM"</label>
-  <input id="minLiquidityGood" type="number" value="5" />
-
-  <label for="minLiquidityNeutral">Liquidez mín. para "NEUTRO"</label>
-  <input id="minLiquidityNeutral" type="number" value="2" />
-
-  <label for="maxTradeLock">Trade lock máx. aceitável (dias)</label>
-  <input id="maxTradeLock" type="number" value="7" />
 
   <button id="save">Salvar</button>
   <div id="status"></div>
