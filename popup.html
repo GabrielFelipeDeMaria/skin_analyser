@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Skin Scout</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      width: 300px;
+      padding: 14px;
+      color: #1e293b;
+    }
+    h1 {
+      font-size: 15px;
+      margin: 0 0 10px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      margin-top: 10px;
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+    button {
+      margin-top: 14px;
+      width: 100%;
+      padding: 8px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #status {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #16a34a;
+      min-height: 14px;
+    }
+  </style>
+</head>
+<body>
+  <h1>⚙️ Skin Scout — Configurações</h1>
+
+  <label for="apiKey">CSFloat API Key</label>
+  <input id="apiKey" type="text" placeholder="Cole sua chave aqui" />
+
+  <label for="minDiscountGood">Desconto mín. para "BOM" (%)</label>
+  <input id="minDiscountGood" type="number" value="15" />
+
+  <label for="minDiscountNeutral">Desconto mín. para "NEUTRO" (%)</label>
+  <input id="minDiscountNeutral" type="number" value="5" />
+
+  <label for="minLiquidityGood">Liquidez mín. para "BOM"</label>
+  <input id="minLiquidityGood" type="number" value="5" />
+
+  <label for="minLiquidityNeutral">Liquidez mín. para "NEUTRO"</label>
+  <input id="minLiquidityNeutral" type="number" value="2" />
+
+  <label for="maxTradeLock">Trade lock máx. aceitável (dias)</label>
+  <input id="maxTradeLock" type="number" value="7" />
+
+  <button id="save">Salvar</button>
+  <div id="status"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

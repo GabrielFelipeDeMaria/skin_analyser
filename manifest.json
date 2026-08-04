@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Skin Scout - Sinalizador de Leilão",
+  "version": "1.0.0",
+  "description": "Sinaliza skins de leilão como boas/neutras/ruins com base no float e preço de mercado (CSFloat). Apenas leitura/informativo — não dá lance nem executa ações.",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": [
+    "https://csfloat.com/*",
+    "https://csgoempire.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://csgoempire.com/*"],
+      "js": ["config.js", "scoring.js", "csfloat.js", "content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}
